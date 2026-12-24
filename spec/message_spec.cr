@@ -313,7 +313,7 @@ describe Mail::Writer do
     inner.make_multipart!
     message.add_part(inner)
     message.to_s.scan("Content-Transfer-Encoding: 8bit").size.should eq 3
-    Mail.parse(message.to_s).leaves.last.text.should eq "é\n"
+    Mail.parse(message.to_s).leaves.last.text.should eq "é"
   end
 
   it "does not encode an embedded message" do
@@ -322,6 +322,17 @@ describe Mail::Writer do
     part.body = "Subject: a\n\nb\n".to_slice
     Mail::Writer.choose_encoding(part, "base64").should eq "7bit"
     Mail::Writer.choose_encoding(part, "quoted-printable").should eq "7bit"
+  end
+
+  it "adds no line break to the content of a part" do
+    message = Mail::Message.new
+    contents = ["abc", "abc\n", "a\n\n", "", "\n", "é"]
+    contents.each { |content| message.attach("a.bin", content) }
+    message.attach("qp", "x = 1").headers["Content-Transfer-Encoding"] = "quoted-printable"
+    {"\n", "\r\n"}.each do |eol|
+      copy = Mail.parse(String.build { |io| message.write(io, eol: eol) })
+      copy.attachments.map { |part| String.new(part.body).gsub("\r\n", "\n") }.should eq contents + ["x = 1"]
+    end
   end
 
   it "does not mutate the message while writing" do

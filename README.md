@@ -82,7 +82,8 @@ What strict means here:
 * `MIME-Version: 1.0` is added to the top-level message if missing.
 * Content that is clean text, whatever its media type (no NUL, no bare CR,
   no line over 998 bytes), is written 7bit or 8bit with line breaks normalized
-  to the chosen `eol` (a final line break is added if missing). Anything else
+  to the chosen `eol` (at the top level, a final line break is added
+  if missing). Anything else
   is base64 in 76-column lines. A
   declared `base64` or `quoted-printable` encoding is honoured, except
   `quoted-printable` for binary data (NUL or bare CR).

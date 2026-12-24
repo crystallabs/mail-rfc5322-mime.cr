@@ -30,7 +30,7 @@ module Mail
           io << "--" << boundary << eol
           write(child, io, eol, ascii_headers, top: false)
           # The line break before a boundary belongs to the boundary, so the
-          # part keeps its own final one.
+          # part keeps its own final one, or the lack of it.
           io << eol
         end
         io << "--" << boundary << "--" << eol
@@ -39,7 +39,7 @@ module Mail
         headers["Content-Transfer-Encoding"] = encoding
         headers.write(io, eol, ascii_headers)
         io << eol
-        write_body(part.body, encoding, io, eol)
+        write_body(part.body, encoding, io, eol, final_eol: top)
       end
     end
 
@@ -73,7 +73,7 @@ module Mail
       headers.fields.insert(index, Headers::Field.new("MIME-Version", "1.0"))
     end
 
-    private def self.write_body(body : Bytes, encoding : String, io : IO, eol : String) : Nil
+    private def self.write_body(body : Bytes, encoding : String, io : IO, eol : String, final_eol : Bool) : Nil
       case encoding
       when "base64"
         encoded = Base64.strict_encode(body).to_slice
@@ -86,15 +86,19 @@ module Mail
       when "quoted-printable"
         encoded = QuotedPrintable.encode(body, eol)
         io << encoded
-        io << eol unless encoded.empty? || encoded.ends_with?(eol)
+        io << eol if final_eol && !encoded.empty? && !encoded.ends_with?(eol)
       else
         while body.size > 0
-          size = body.index('\n'.ord.to_u8) || body.size
+          unless size = body.index('\n'.ord.to_u8)
+            io.write(body)
+            io << eol if final_eol
+            break
+          end
           line = body[0, size]
           line = line[0, size - 1] if size > 0 && line[-1] == '\r'.ord
           io.write(line)
           io << eol
-          body += {size + 1, body.size}.min
+          body += size + 1
         end
       end
     end
