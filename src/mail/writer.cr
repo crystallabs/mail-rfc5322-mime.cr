@@ -4,7 +4,7 @@ module Mail
   # media type (no NUL, no bare CR, no line over 998 bytes), goes out 7bit or
   # 8bit with its line breaks normalized to `eol`; anything else goes base64
   # in 76-column lines. A declared base64 or quoted-printable encoding is
-  # honoured.
+  # honoured, except quoted-printable for binary data.
   module Writer
     BASE64_LINE = 76
 
@@ -44,9 +44,13 @@ module Mail
 
     def self.choose_encoding(part : Part, declared : String?) : String
       declared = declared.try(&.strip.downcase)
-      return declared if declared && (declared == "base64" || declared == "quoted-printable")
+      return "base64" if declared == "base64"
 
       body = part.body
+      if declared == "quoted-printable"
+        # Its line breaks are rewritten to `eol`, which would corrupt binary data.
+        return binary?(body) ? "base64" : "quoted-printable"
+      end
       return "7bit" if body.empty?
       return "base64" unless textual?(body)
       body.all?(&.< 128) ? "7bit" : "8bit"
@@ -70,6 +74,14 @@ module Mail
       else
         String.new(body).each_line { |line| io << line << eol }
       end
+    end
+
+    # Holds a NUL byte or a CR that is not part of CRLF.
+    private def self.binary?(body : Bytes) : Bool
+      body.each_with_index do |byte, index|
+        return true if byte == 0 || (byte == 13 && body[index + 1]? != 10)
+      end
+      false
     end
 
     # No NUL byte, no CR that is not part of CRLF, no line over 998 bytes

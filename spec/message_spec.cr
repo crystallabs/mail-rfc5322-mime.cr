@@ -252,6 +252,16 @@ describe Mail::Writer do
     part.to_s.should match(/^Content-Type: multipart\/related; boundary="=_[0-9a-f]{24}"$/m)
   end
 
+  it "does not corrupt binary data declared quoted-printable" do
+    message = Mail.parse("Content-Type: image/png\nContent-Transfer-Encoding: quoted-printable\n\n=89PNG=0D=0A=1A=0A=00=01")
+    body = Bytes[0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 1]
+    message.body.should eq body
+    Mail.parse(message.to_s).body.should eq body
+
+    text = Mail::Part.new(body: ("é" * 999).to_slice)
+    Mail::Writer.choose_encoding(text, "Quoted-Printable").should eq "quoted-printable"
+  end
+
   it "does not mutate the message while writing" do
     message = Mail::Message.new
     message.text = "x"

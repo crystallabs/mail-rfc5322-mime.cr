@@ -82,7 +82,8 @@ What strict means here:
   no line over 998 bytes), is written 7bit or 8bit with line breaks normalized
   to the chosen `eol` (a final line break is added if missing). Anything else
   is base64 in 76-column lines. A
-  declared `base64` or `quoted-printable` encoding is honoured.
+  declared `base64` or `quoted-printable` encoding is honoured, except
+  `quoted-printable` for binary data (NUL or bare CR).
 * Multipart boundaries are generated when absent.
 * Writing never mutates the message.
 
