@@ -28,6 +28,12 @@ describe Mail::Charset do
       Mail::Charset.decode(Bytes[0xC3], nil).should eq "�"
     end
 
+    it "knows the names iconv does not" do
+      Mail::Charset.decode(Bytes[0x61, 0xe9], "cp-1252").should eq "aé"
+      Mail::Charset.decode(Bytes[0x82, 0xa0], "X-SJIS").should eq "あ"
+      Mail::Charset.decode(Bytes[0xf9], "iso-8859-8-i").should eq "ש"
+    end
+
     it "always returns valid UTF-8" do
       random = Random.new(1)
       %w[utf-16le utf-32 utf-7 shift_jis iso-2022-jp gb18030].each do |charset|
