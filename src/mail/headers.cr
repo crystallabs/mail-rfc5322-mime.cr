@@ -75,13 +75,23 @@ module Mail
     # Writes the section folded at 78 columns; the blank line is the caller's.
     def write(io : IO, eol : String = "\n", ascii_only : Bool = false) : Nil
       @fields.each do |field|
-        value = ascii_only ? EncodedWord.encode_if_needed(field.value) : field.value
+        value = ascii_only ? ascii_value(field) : field.value
         fold(io, "#{field.name}: #{value}", eol)
       end
     end
 
     def to_s(io : IO) : Nil
       write(io)
+    end
+
+    # Encoded words are not allowed in parameters, where RFC 2231 applies.
+    private def ascii_value(field : Field) : String
+      return field.value if field.value.ascii_only?
+      if same_name?(field.name, "Content-Type") || same_name?(field.name, "Content-Disposition")
+        value = ParameterizedValue.parse(field.value).to_s
+        return value if value.ascii_only?
+      end
+      EncodedWord.encode_if_needed(field.value)
     end
 
     # Breaks a header line at spaces so no line exceeds 78 characters when

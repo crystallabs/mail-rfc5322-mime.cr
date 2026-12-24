@@ -215,6 +215,13 @@ describe Mail::Headers do
         .should eq "Subject: =?UTF-8?B?Q2Fmw6k=?=\nFrom: a@example.com\n"
     end
 
+    it "writes non-ASCII parameters in RFC 2231 form when ascii_only" do
+      headers = Mail::Headers.new
+      headers.add("content-disposition", "attachment; filename=\"é b.pdf\"; size=3")
+      String.build { |io| headers.write(io, "\n", ascii_only: true) }
+        .should eq "content-disposition: attachment; filename*=utf-8''%C3%A9%20b.pdf; size=3\n"
+    end
+
     it "folds encoded words too when ascii_only" do
       value = ("Zażółć gęślą jaźń " * 5).strip
       headers = Mail::Headers.new
