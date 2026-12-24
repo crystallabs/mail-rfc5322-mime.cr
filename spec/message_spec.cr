@@ -157,6 +157,14 @@ describe Mail::Parser do
     message.headers["X-Tab"].should eq "tab : no name"
   end
 
+  it "ignores comments in the MIME headers" do
+    message = Mail.parse("Content-Type: text/plain (a note); charset=iso-8859-1 (Latin)\nContent-Transfer-Encoding: Base64 (x)\n\n6Q==\n")
+    message.content_type.value.should eq "text/plain"
+    message.text.should eq "é"
+    message.to_s.should contain "Content-Transfer-Encoding: base64\n"
+    Mail.parse("Content-Transfer-Encoding: quoted-printable;\n\n=41").text.should eq "A"
+  end
+
   it "defaults the content type to text/plain in us-ascii" do
     part = Mail.parse("Subject: x\n\nhi")
     part.content_type.value.should eq "text/plain"

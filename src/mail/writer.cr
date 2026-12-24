@@ -43,7 +43,7 @@ module Mail
     end
 
     def self.choose_encoding(part : Part, declared : String?) : String
-      declared = declared.try(&.strip.downcase)
+      declared = Parser.normalize_encoding(declared)
       return "base64" if declared == "base64"
 
       body = part.body

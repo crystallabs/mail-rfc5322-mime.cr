@@ -166,7 +166,7 @@ module Mail
   class ContentType < ParameterizedValue
     def self.parse(text : String) : self
       base = ParameterizedValue.parse(text)
-      value = base.value.downcase
+      value = base.value.partition('(').first.rstrip.downcase # less a comment
       value = "application/octet-stream" unless value.includes?('/')
       new(value, base.params)
     end

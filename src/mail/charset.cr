@@ -23,6 +23,8 @@ module Mail
     def self.normalize(charset : String?) : String?
       return unless charset
       name = charset.split('*', 2).first.strip.strip('"').downcase
+      # A comment, as in RFC 2045's own `charset=us-ascii (Plain text)`.
+      name = name.partition('(').first.rstrip
       name.empty? ? nil : name
     end
   end

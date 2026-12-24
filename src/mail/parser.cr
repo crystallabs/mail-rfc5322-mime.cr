@@ -99,7 +99,7 @@ module Mail
     end
 
     def self.decode_transfer(text : String, encoding : String?) : Bytes
-      case encoding.try(&.strip.downcase)
+      case normalize_encoding(encoding)
       when "base64"
         begin
           Base64.decode(text.delete(&.ascii_whitespace?))
@@ -111,6 +111,11 @@ module Mail
       else
         text.to_slice
       end
+    end
+
+    # The bare lowercase name, without a comment or stray parameters.
+    def self.normalize_encoding(encoding : String?) : String?
+      encoding.try(&.split(/[;(]/, 2).first.strip.downcase)
     end
 
     private enum Delimiter
