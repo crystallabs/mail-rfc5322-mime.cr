@@ -22,7 +22,8 @@ module Mail
         boundary = type.boundary.presence || self.boundary
         type["boundary"] = boundary
         headers["Content-Type"] = type.to_s
-        headers.delete("Content-Transfer-Encoding")
+        # RFC 2045 §6.4: a multipart with 8bit content must say so.
+        headers["Content-Transfer-Encoding"] = eight_bit?(part) ? "8bit" : nil
         headers.write(io, eol, ascii_headers)
         io << eol
         children.each do |child|
@@ -54,6 +55,15 @@ module Mail
       return "7bit" if body.empty?
       return "base64" unless textual?(body)
       body.all?(&.< 128) ? "7bit" : "8bit"
+    end
+
+    # Whether any leaf goes out 8bit.
+    private def self.eight_bit?(part : Part) : Bool
+      if children = part.parts
+        children.any? { |child| eight_bit?(child) }
+      else
+        choose_encoding(part, part.headers["Content-Transfer-Encoding"]?) == "8bit"
+      end
     end
 
     # Goes in front of the first Content-* header, or last.

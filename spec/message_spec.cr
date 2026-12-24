@@ -303,6 +303,19 @@ describe Mail::Writer do
     end
   end
 
+  it "labels a multipart 8bit only when a part inside is" do
+    message = Mail::Message.new
+    message.text = "plain"
+    message.attach("a.bin", Bytes[0, 255])
+    message.to_s.should_not contain "8bit"
+    inner = Mail::Part.new
+    inner.text = "é"
+    inner.make_multipart!
+    message.add_part(inner)
+    message.to_s.scan("Content-Transfer-Encoding: 8bit").size.should eq 3
+    Mail.parse(message.to_s).leaves.last.text.should eq "é\n"
+  end
+
   it "does not mutate the message while writing" do
     message = Mail::Message.new
     message.text = "x"
