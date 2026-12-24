@@ -129,6 +129,9 @@ module Mail
       part = Part.new
       type = ContentType.parse(content_type)
       type["name"] = filename
+      if content.is_a?(String) && type.text? && type.charset.nil? && !content.ascii_only?
+        type["charset"] = "utf-8"
+      end
       part.headers["Content-Type"] = type.to_s
       part.headers["Content-Disposition"] = ParameterizedValue.new("attachment", {"filename" => filename}).to_s
       part.body = content.is_a?(String) ? content.to_slice : content

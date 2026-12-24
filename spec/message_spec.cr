@@ -326,6 +326,14 @@ describe Mail::Part do
     message.headers.map(&.[0]).should eq ["Subject", "Content-Type"]
   end
 
+  it "declares the charset of attached non-ASCII text" do
+    message = Mail::Message.new
+    message.attach("a.txt", "é", "text/plain").content_type.charset.should eq "utf-8"
+    message.attach("a.txt", "e", "text/plain").content_type.charset.should be_nil
+    message.attach("a.txt", "é", "text/plain; charset=UTF-8").content_type.charset.should eq "UTF-8"
+    message.attach("a.txt", "é".to_slice, "text/plain").content_type.charset.should be_nil
+  end
+
   it "makes an empty multipart from an empty leaf and accepts parts" do
     message = Mail::Message.new
     message.make_multipart!("alternative")
