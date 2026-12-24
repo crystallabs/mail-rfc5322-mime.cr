@@ -189,6 +189,10 @@ describe Mail::ParameterizedValue do
       Mail::ParameterizedValue.quote_if_needed("a\u0001b").should eq %q("a) + "\u0001" + %q(b")
     end
 
+    it "quotes the characters special to RFC 2231" do
+      ["it's", "100%", "a*b"].each { |text| Mail::ParameterizedValue.quote_if_needed(text).should eq %("#{text}") }
+    end
+
     it "escapes quotes and backslashes inside the quoted form" do
       Mail::ParameterizedValue.quote_if_needed(%q(a"b)).should eq %q("a\"b")
       Mail::ParameterizedValue.quote_if_needed("a\\b").should eq %q("a\\b")

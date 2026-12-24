@@ -69,8 +69,10 @@ module Mail
 
     def_equals_and_hash value, params
 
+    # Also quotes the characters special to RFC 2231: they are legal in a
+    # token, but some readers (Python's email, for one) trip over them.
     def self.quote_if_needed(text : String) : String
-      return text unless text.empty? || text.each_char.any? { |char| char.ascii_whitespace? || TSPECIALS.includes?(char) || char.ord < 32 }
+      return text unless text.empty? || text.each_char.any? { |char| char.ascii_whitespace? || TSPECIALS.includes?(char) || char.in?('\'', '*', '%') || char.ord < 32 }
       "\"#{text.gsub(/(["\\])/) { "\\#{$1}" }}\""
     end
 
