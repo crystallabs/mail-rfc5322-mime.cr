@@ -100,6 +100,7 @@ module Mail
     private def self.decode_sections(sections : Array({Int32, Bool, String})) : String
       charset = nil
       _, extended, raw = sections.first
+      return raw if sections.size == 1 && !extended
       if extended && (first = raw.index('\'')) && (second = raw.index('\'', first + 1))
         charset = raw[0, first]
         sections[0] = {0, true, raw[second + 1..]}
