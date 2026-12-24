@@ -29,21 +29,7 @@ module Mail
       params = {} of String => String
       sections.each do |name, parts|
         parts.sort_by! { |section| section[0] }
-        charset = nil
-        decoded = String.build do |io|
-          parts.each do |_, extended, raw|
-            if extended
-              if charset.nil? && (first = raw.index("'")) && (second = raw.index("'", first + 1))
-                charset = raw[0, first]
-                raw = raw[second + 1..]
-              end
-              io << Charset.decode(URI.decode(raw).to_slice, charset || "utf-8")
-            else
-              io << raw
-            end
-          end
-        end
-        params[name] = decoded
+        params[name] = decode_sections(parts)
       end
       new(value, params)
     end
@@ -97,6 +83,25 @@ module Mail
       end
       raw = unquote(raw) unless extended
       {name, index, extended, raw}
+    end
+
+    # Joins the sections of one parameter. Only the first may carry the
+    # charset. Neighbouring extended sections are decoded together, as a
+    # multi-byte character may be split across them.
+    private def self.decode_sections(sections : Array({Int32, Bool, String})) : String
+      charset = nil
+      _, extended, raw = sections.first
+      if extended && (first = raw.index('\'')) && (second = raw.index('\'', first + 1))
+        charset = raw[0, first]
+        sections[0] = {0, true, raw[second + 1..]}
+      end
+
+      String.build do |io|
+        sections.chunk_while { |a, b| a[1] == b[1] }.each do |run|
+          joined = run.join(&.[2])
+          io << (run.first[1] ? Charset.decode(URI.decode(joined).to_slice, charset || "utf-8") : joined)
+        end
+      end
     end
 
     # Splits on `;` outside quotes, honouring backslash escapes.

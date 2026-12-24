@@ -70,6 +70,16 @@ describe Mail::ParameterizedValue do
       Mail::ParameterizedValue.parse(unquoted)["filename"].should eq "part one part two"
     end
 
+    it "decodes a character split across two extended sections" do
+      text = "attachment; filename*0*=utf-8''%E2%82; filename*1*=%AC.txt"
+      Mail::ParameterizedValue.parse(text)["filename"].should eq "€.txt"
+    end
+
+    it "takes apostrophes after the first section literally" do
+      text = "attachment; filename*0*=a%20; filename*1*=it's%20bob's"
+      Mail::ParameterizedValue.parse(text)["filename"].should eq "a it's bob's"
+    end
+
     it "applies the charset from the first section to every extended section" do
       text = "attachment; filename*0*=iso-8859-1''caf%E9; filename*1*=%20ol%E9"
       Mail::ParameterizedValue.parse(text)["filename"].should eq "café olé"
