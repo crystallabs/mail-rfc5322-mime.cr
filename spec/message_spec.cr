@@ -335,6 +335,24 @@ describe Mail::Writer do
     end
   end
 
+  it "replaces a boundary that the content holds or that is not allowed" do
+    source = "Content-Type: multipart/mixed; boundary=b\n\n--b\n\nx\n--b--\n"
+    message = Mail.parse(source)
+    message.to_s.should contain "boundary=b\n"
+
+    message.attach("copy.eml", source, "message/rfc822")
+    copy = Mail.parse(message.to_s)
+    copy.leaves.size.should eq 2
+    copy.attachments[0].text.should eq source
+
+    message = Mail.parse(source)
+    message.add_part(Mail.parse(source))
+    Mail.parse(message.to_s).parts.should_not(be_nil).map(&.multipart?).should eq [false, true]
+
+    message.content_type = "multipart/mixed; boundary=\"é\""
+    message.to_s.should match(/boundary="=_[0-9a-f]{24}"/)
+  end
+
   it "does not mutate the message while writing" do
     message = Mail::Message.new
     message.text = "x"

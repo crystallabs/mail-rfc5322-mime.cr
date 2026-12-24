@@ -8,6 +8,9 @@ module Mail
   module Writer
     BASE64_LINE = 76
 
+    # What RFC 2046 §5.1.1 allows.
+    BOUNDARY = /\A[0-9A-Za-z'()+_,\-.\/:=? ]{0,69}[0-9A-Za-z'()+_,\-.\/:=?]\z/
+
     def self.boundary : String
       "=_#{Random::Secure.hex(12)}"
     end
@@ -19,7 +22,8 @@ module Mail
       if children = part.parts
         type = part.content_type
         type = ContentType.new("multipart/mixed") unless type.multipart?
-        boundary = type.boundary.presence || self.boundary
+        boundary = type.boundary
+        boundary = self.boundary unless boundary && BOUNDARY.matches?(boundary) && children.none? { |child| holds?(child, "--#{boundary}") }
         type["boundary"] = boundary
         headers["Content-Type"] = type.to_s
         # RFC 2045 §6.4: a multipart with 8bit content must say so.
@@ -56,6 +60,23 @@ module Mail
       return "7bit" if body.empty?
       return "base64" unless textual?(body)
       body.all?(&.< 128) ? "7bit" : "8bit"
+    end
+
+    # Whether a line of the part starts with `delimiter`, which would end it
+    # early, as when a message is attached to a copy of itself.
+    private def self.holds?(part : Part, delimiter : String) : Bool
+      if children = part.parts
+        return true if part.content_type.boundary.try { |inner| "--#{inner}".starts_with?(delimiter) }
+        return children.any? { |child| holds?(child, delimiter) }
+      end
+      rest = part.body
+      bytes = delimiter.to_slice
+      while rest.size >= bytes.size
+        return true if rest[0, bytes.size] == bytes
+        break unless newline = rest.index('\n'.ord.to_u8)
+        rest += newline + 1
+      end
+      false
     end
 
     # Whether any leaf goes out 8bit.
