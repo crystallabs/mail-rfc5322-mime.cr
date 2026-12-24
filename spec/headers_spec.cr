@@ -188,6 +188,16 @@ describe Mail::Headers do
       lines.should eq ["X-Long:", " #{long}"]
     end
 
+    it "does not fold inside a run of whitespace" do
+      {"a" * 68 + "  " + "b" * 77, "a" * 60 + " b  c \t d " + "e" * 20}.each do |value|
+        headers = Mail::Headers.new
+        headers.add("Subject", value)
+        output = headers.to_s
+        output.each_line(&.blank?.should(be_false))
+        Mail.parse("#{output}\n").subject.should eq value
+      end
+    end
+
     it "keeps a long word whole in the middle of a folded value" do
       long = "b" * 100
       headers = Mail::Headers.new

@@ -84,8 +84,10 @@ module Mail
       write(io)
     end
 
-    # Breaks a header line at whitespace so no line exceeds 78 characters
-    # when that is possible; a word longer than that is left whole.
+    # Breaks a header line at spaces so no line exceeds 78 characters when
+    # that is possible; a word longer than that is left whole. A run of
+    # whitespace is never broken: unfolding would collapse it, and a line of
+    # only whitespace is not allowed.
     private def fold(io : IO, line : String, eol : String) : Nil
       if line.size <= MAX_LINE
         io << line << eol
@@ -93,11 +95,11 @@ module Mail
       end
 
       column = 0
-      line.split(' ').each_with_index do |word, index|
+      line.split(/(?<=\S) (?=\S)/).each_with_index do |word, index|
         if index.zero?
           io << word
           column = word.size
-        elsif column + 1 + word.size > MAX_LINE && column > 0
+        elsif column + 1 + word.size > MAX_LINE
           io << eol << ' ' << word
           column = 1 + word.size
         else
