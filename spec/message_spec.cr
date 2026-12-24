@@ -396,6 +396,10 @@ describe Mail::Message do
     message.headers.has?("Date").should be_false
   end
 
+  it "splits references that are not separated by whitespace" do
+    Mail.parse("References: <a@b><c@d>, <e@f>\n g@h\n\n").references.should eq ["<a@b>", "<c@d>", "<e@f>", "g@h"]
+  end
+
   it "generates message ids" do
     id = Mail.message_id("example.org")
     id.should match(/\A<\d+\.[0-9a-f]{16}@example\.org>\z/)

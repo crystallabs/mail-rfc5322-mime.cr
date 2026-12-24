@@ -60,7 +60,8 @@ module Mail
     end
 
     def references : Array(String)
-      headers["References"]?.try(&.split) || [] of String
+      # Some writers leave out the space between ids, or put a comma there.
+      headers["References"]?.try(&.scan(/<[^>\s]*>|[^\s,<]+/).map(&.[0])) || [] of String
     end
 
     def references=(ids : Array(String)) : Array(String)
