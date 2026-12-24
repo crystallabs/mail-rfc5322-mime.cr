@@ -110,12 +110,9 @@ module Mail
       return if parts
 
       first = Part.new(Headers.new, body)
-      %w[Content-Type Content-Transfer-Encoding Content-Disposition Content-ID].each do |name|
-        if value = headers[name]?
-          first.headers[name] = value
-          headers.delete(name)
-        end
-      end
+      content, rest = headers.fields.partition(&.name.downcase.starts_with?("content-"))
+      first.headers.fields.concat(content)
+      headers.fields.replace(rest)
       @parts = body.empty? && first.headers.empty? ? [] of Part : [first]
       @body = Bytes.empty
       self.content_type = ContentType.new("multipart/#{subtype}", {"boundary" => Writer.boundary})

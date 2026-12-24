@@ -291,6 +291,13 @@ describe Mail::Part do
     message.body.should be_empty
   end
 
+  it "moves every Content-* header into the first part" do
+    message = Mail.parse("Content-Description: note\nSubject: S\ncontent-language: en\n\nbody")
+    message.make_multipart!
+    message.parts.should_not(be_nil)[0].headers.map(&.[0]).should eq ["Content-Description", "content-language"]
+    message.headers.map(&.[0]).should eq ["Subject", "Content-Type"]
+  end
+
   it "makes an empty multipart from an empty leaf and accepts parts" do
     message = Mail::Message.new
     message.make_multipart!("alternative")
