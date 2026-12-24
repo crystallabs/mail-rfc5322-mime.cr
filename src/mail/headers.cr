@@ -125,9 +125,9 @@ module Mail
     end
 
     # A value must not contain line breaks: a folded one is unfolded, and a
-    # stray CR becomes a space too.
+    # stray CR becomes a space too. Invalid UTF-8 is replaced.
     private def sanitize(value : String) : String
-      value.gsub(/\r?\n[ \t]*|\r/, " ").strip
+      Charset.scrub(value).gsub(/\r?\n[ \t]*|\r/, " ").strip
     end
   end
 end

@@ -58,7 +58,7 @@ module Mail
         value = String::Builder.new
       end
 
-      text.scrub.each_line do |line|
+      Charset.scrub(text).each_line do |line|
         if (line.starts_with?(' ') || line.starts_with?('\t')) && name
           value << ' ' << line.strip
           next

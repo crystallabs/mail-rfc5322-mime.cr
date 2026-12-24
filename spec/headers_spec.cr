@@ -86,6 +86,12 @@ describe Mail::Headers do
       headers.fields.map(&.name).should eq ["Received", "received"]
     end
 
+    it "replaces invalid UTF-8" do
+      headers = Mail::Headers.new
+      headers.add("Subject", String.new(Bytes[0x63, 0xe9, 0x0a, 0x64]))
+      headers["Subject"].should eq "c\uFFFD d"
+    end
+
     it "sanitizes folded and padded values on add" do
       headers = Mail::Headers.new
       headers.add("X-Long", "a\n b\r\n\tc")

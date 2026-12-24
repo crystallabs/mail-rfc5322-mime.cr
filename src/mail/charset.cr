@@ -7,11 +7,16 @@ module Mail
 
     def self.decode(bytes : Bytes, charset : String?) : String
       name = normalize(charset)
-      return String.new(bytes).scrub if name.nil? || UTF8_NAMES.includes?(name)
+      return scrub(String.new(bytes)) if name.nil? || UTF8_NAMES.includes?(name)
       # iconv may let surrogates through, so its output is scrubbed too.
-      String.new(bytes, name, invalid: :skip).scrub
+      scrub(String.new(bytes, name, invalid: :skip))
     rescue ArgumentError
-      String.new(bytes).scrub
+      scrub(String.new(bytes))
+    end
+
+    # `String#scrub`, but much faster for a string that is valid already.
+    def self.scrub(text : String) : String
+      text.valid_encoding? ? text : text.scrub
     end
 
     # Strips the RFC 2231 language suffix (`utf-8*en`) and surrounding noise.
