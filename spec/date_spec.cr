@@ -84,6 +84,14 @@ describe Mail::Date do
       Mail::Date.parse("Sat, 31 Dec 2016 23:59:60 +0000").should eq Time.utc(2016, 12, 31, 23, 59, 59)
     end
 
+    it "reads a time that is not zero-padded" do
+      Mail::Date.parse("Wed, 23 Sep 2026 6:4:9 +0200").should eq Time.utc(2026, 9, 23, 4, 4, 9)
+    end
+
+    it "is nil for an impossible zone offset" do
+      Mail::Date.parse("Wed, 23 Sep 2026 16:46:49 +9999").should be_nil
+    end
+
     it "is nil for a date that does not exist" do
       Mail::Date.parse("Tue, 31 Feb 2026 16:46:49 +0200").should be_nil
       Mail::Date.parse("Wed, 23 Sep 2026 25:46:49 +0200").should be_nil

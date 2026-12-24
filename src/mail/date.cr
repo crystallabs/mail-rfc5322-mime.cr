@@ -13,7 +13,7 @@ module Mail
     # counts as UTC, as it prescribes.
     ZONES = {"EST" => -5, "EDT" => -4, "CST" => -6, "CDT" => -5, "MST" => -7, "MDT" => -6, "PST" => -8, "PDT" => -7}
 
-    PATTERN = /\A(?:\p{L}+\.?,? ?)?(\d{1,2})[ -]([a-z]{3})[a-z]*\.?[ -](\d{2,4}),? (\d{1,2}):(\d{2})(?::(\d{2}))?(?: ?([+-])(\d{2}):?(\d{2})| ([a-z]+))?/i
+    PATTERN = /\A(?:\p{L}+\.?,? ?)?(\d{1,2})[ -]([a-z]{3})[a-z]*\.?[ -](\d{2,4}),? (\d{1,2}):(\d{1,2})(?::(\d{1,2}))?(?: ?([+-])(\d{2}):?(\d{2})| ([a-z]+))?/i
 
     # Parses the common real-world spellings; `nil` when none fits. A trailing
     # comment such as `(CEST)`, a missing weekday, missing seconds, a missing
@@ -29,7 +29,7 @@ module Mail
       second = match[6]?.try(&.to_i) || 0
       second = 59 if second == 60
       Time.local(full_year(match[3].to_i), month + 1, match[1].to_i, match[4].to_i, match[5].to_i, second, location: zone(match))
-    rescue Time::Format::Error | ArgumentError
+    rescue Time::Format::Error | ArgumentError | Time::Location::InvalidTimezoneOffsetError
       # A date that does not exist, such as 31 Feb, raises ArgumentError.
       nil
     end
