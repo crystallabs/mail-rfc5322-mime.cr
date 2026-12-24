@@ -18,8 +18,8 @@ module Mail
 
       if children = part.parts
         type = part.content_type
-        type = ContentType.new("multipart/mixed", type.params) unless type.multipart?
-        boundary = type.boundary || self.boundary
+        type = ContentType.new("multipart/mixed") unless type.multipart?
+        boundary = type.boundary.presence || self.boundary
         type["boundary"] = boundary
         headers["Content-Type"] = type.to_s
         headers.delete("Content-Transfer-Encoding")

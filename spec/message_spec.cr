@@ -245,6 +245,13 @@ describe Mail::Writer do
     part.to_s.should eq "MIME-Version: 1.0\nContent-Type: text/plain\nContent-Transfer-Encoding: 7bit\n\n"
   end
 
+  it "gives parts without a usable multipart type a clean one" do
+    part = Mail::Part.new(parts: [Mail::Part.new])
+    part.to_s.should match(/^Content-Type: multipart\/mixed; boundary="=_[0-9a-f]{24}"$/m)
+    part.headers["Content-Type"] = %q(multipart/related; boundary="")
+    part.to_s.should match(/^Content-Type: multipart\/related; boundary="=_[0-9a-f]{24}"$/m)
+  end
+
   it "does not mutate the message while writing" do
     message = Mail::Message.new
     message.text = "x"
