@@ -171,6 +171,19 @@ describe Mail::Parser do
     Mail.parse("Content-Transfer-Encoding: base64\n\n#{raw}").body.should eq raw.to_slice
   end
 
+  it "reads encoded words in parameters, whatever they hold" do
+    filename = ->(param : String) { Mail.parse("Content-Disposition: attachment; filename=#{param}; size=1\n\n").filename }
+    filename.call(%q("=?utf-8?Q?a=22;_=C3=A9.pdf?=")).should eq %q(a"; é.pdf)
+    filename.call("=?utf-8?Q?a=3Bb.pdf?=").should eq "a;b.pdf"
+    filename.call(%q("=?utf-8?Q?a?= =?utf-8?Q?b?=")).should eq "ab"
+    # As written by version 0.3.0 with ascii_headers.
+    Mail.parse("Content-Disposition: attachment; =?UTF-8?B?ZmlsZW5hbWU9IsO8?= b.pdf\"\n\n").filename.should eq "ü b.pdf"
+
+    message = Mail.parse("Content-Type: multipart/mïxed; boundary=b\n\n--b\n\nx\n--b--\n")
+    copy = Mail.parse(String.build { |io| message.write(io, ascii_headers: true) })
+    copy.parts.should_not(be_nil).size.should eq 1
+  end
+
   it "defaults the content type to text/plain in us-ascii" do
     part = Mail.parse("Subject: x\n\nhi")
     part.content_type.value.should eq "text/plain"

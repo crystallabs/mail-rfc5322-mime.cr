@@ -53,7 +53,9 @@ module Mail
       name = nil
       value = String::Builder.new
       flush = -> do
-        headers.add(name.as(String), EncodedWord.decode(value.to_s)) if name
+        if field = name
+          headers.add(field, decode_value(field, value.to_s))
+        end
         name = nil
         value = String::Builder.new
       end
@@ -72,6 +74,23 @@ module Mail
         value << rest.strip
       end
       flush.call
+    end
+
+    # Decodes the encoded words of a value. Those in a parameter, though not
+    # allowed there, are common; one may hold quotes or semicolons, so the
+    # parameters are told apart first.
+    private def self.decode_value(name : String, value : String) : String
+      return value unless value.includes?("=?")
+      if {"content-type", "content-disposition"}.includes?(name.downcase)
+        parsed = ParameterizedValue.parse(value)
+        # An encoded word outside the parameters, seen as a value or as a
+        # nameless parameter, may hold separators itself.
+        unless parsed.value.includes?("=?") || parsed.params.has_key?("")
+          parsed.params.transform_values! { |param| EncodedWord.decode(param) }
+          return parsed.to_s
+        end
+      end
+      EncodedWord.decode(value)
     end
 
     # The raw text of each part between the boundary lines; the preamble and
