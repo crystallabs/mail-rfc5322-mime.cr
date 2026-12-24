@@ -38,7 +38,7 @@ module Mail
           # Whitespace before an EOL was added in transit; drop it.
           j = i
           j = skip_blanks(bytes, j)
-          if j >= bytes.size || bytes[j] == '\r'.ord || bytes[j] == '\n'.ord
+          if !q_encoding && (j >= bytes.size || bytes[j] == '\r'.ord || bytes[j] == '\n'.ord)
             i = j
           else
             io.write(bytes[i, j - i])

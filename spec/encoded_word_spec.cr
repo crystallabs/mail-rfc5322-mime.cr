@@ -39,6 +39,15 @@ describe Mail::EncodedWord do
       Mail::EncodedWord.decode("=?UTF-8?Q?a?= =?b").should eq "a =?b"
     end
 
+    it "accepts raw spaces in Q encoded text" do
+      Mail::EncodedWord.decode("=?UTF-8?Q?caf=C3=A9 au lait ?= x").should eq "café au lait  x"
+      Mail::EncodedWord.decode("=?UTF-8?B?Y Q==?=").should eq "=?UTF-8?B?Y Q==?="
+    end
+
+    it "replaces invalid UTF-8 around encoded words" do
+      Mail::EncodedWord.decode(String.new(Bytes[0xff]) + "=?UTF-8?Q?a?=").should eq "\uFFFDa"
+    end
+
     it "keeps whitespace around plain text between encoded words" do
       Mail::EncodedWord.decode("=?UTF-8?B?Q2Fm?= and =?UTF-8?B?w6k=?=").should eq "Caf and é"
     end

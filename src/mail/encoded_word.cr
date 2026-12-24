@@ -2,8 +2,10 @@ module Mail
   # RFC 2047 encoded words, `=?charset?B?base64?=` and `=?charset?Q?text?=`,
   # as they appear in Subject and other unstructured headers.
   module EncodedWord
-    WORD    = /=\?[^?\s]+\?[BbQq]\?[^?\s]*\?=/
-    PATTERN = /=\?([^?\s]+)\?([BbQq])\?([^?\s]*)\?=/
+    # Spaces are not allowed in the encoded text, but some writers leave them
+    # in the Q encoding.
+    WORD    = /=\?[^?\s]+\?(?:[Bb]\?[^?\s]*|[Qq]\?[^?\r\n]*)\?=/
+    PATTERN = /=\?([^?\s]+)\?([BbQq])\?([^?\r\n]*)\?=/
     # Whitespace between two adjacent encoded words carries no meaning.
     BETWEEN = /(#{WORD})[ \t\r\n]+(?=#{WORD})/
     # One or more adjacent encoded words.
@@ -16,7 +18,7 @@ module Mail
     # character that a careless writer split across two words survives.
     def self.decode(text : String) : String
       return text unless text.includes?("=?")
-      text.gsub(BETWEEN, "\\1").gsub(RUN) do |run|
+      Charset.scrub(text).gsub(BETWEEN, "\\1").gsub(RUN) do |run|
         words = run.scan(PATTERN).map do |match|
           {verbatim: match[0], charset: Charset.normalize(match[1]), bytes: decode_text(match[2], match[3])}
         end
