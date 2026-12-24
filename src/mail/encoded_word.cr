@@ -5,7 +5,7 @@ module Mail
     WORD    = /=\?[^?\s]+\?[BbQq]\?[^?\s]*\?=/
     PATTERN = /=\?([^?\s]+)\?([BbQq])\?([^?\s]*)\?=/
     # Whitespace between two adjacent encoded words carries no meaning.
-    BETWEEN = /(#{WORD})[ \t\r\n]+(?==\?)/
+    BETWEEN = /(#{WORD})[ \t\r\n]+(?=#{WORD})/
     # One or more adjacent encoded words.
     RUN = /(?:#{WORD})+/
 

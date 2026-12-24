@@ -35,6 +35,10 @@ describe Mail::EncodedWord do
       Mail::EncodedWord.decode("=?UTF-8?Q?a?= \t =?UTF-8?Q?b?= =?UTF-8?Q?c?=").should eq "abc"
     end
 
+    it "keeps the whitespace before text that only starts like an encoded word" do
+      Mail::EncodedWord.decode("=?UTF-8?Q?a?= =?b").should eq "a =?b"
+    end
+
     it "keeps whitespace around plain text between encoded words" do
       Mail::EncodedWord.decode("=?UTF-8?B?Q2Fm?= and =?UTF-8?B?w6k=?=").should eq "Caf and é"
     end
