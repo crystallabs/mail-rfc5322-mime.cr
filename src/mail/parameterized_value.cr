@@ -140,9 +140,25 @@ module Mail
       pieces
     end
 
+    # The content of a quoted string. Whatever follows the closing quote, such
+    # as a comment, is dropped, and a missing closing quote is tolerated.
     private def self.unquote(text : String) : String
-      return text unless text.size >= 2 && text.starts_with?('"') && text.ends_with?('"')
-      text[1..-2].gsub(/\\(.)/) { $1 }
+      return text unless text.starts_with?('"')
+      String.build(text.bytesize) do |io|
+        escaped = false
+        text.each_char.skip(1).each do |char|
+          if escaped
+            io << char
+            escaped = false
+          elsif char == '\\'
+            escaped = true
+          elsif char == '"'
+            break
+          else
+            io << char
+          end
+        end
+      end
     end
   end
 

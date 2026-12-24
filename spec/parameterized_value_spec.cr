@@ -34,6 +34,12 @@ describe Mail::ParameterizedValue do
       Mail::ParameterizedValue.parse(%q(attachment; filename=""))["filename"].should eq ""
     end
 
+    it "tolerates text after a quoted value and a missing closing quote" do
+      Mail::ParameterizedValue.parse(%q(a/b; boundary="x y" (comment); c=d)).params.should eq({"boundary" => "x y", "c" => "d"})
+      Mail::ParameterizedValue.parse(%q(a/b; boundary="x y)).params.should eq({"boundary" => "x y"})
+      Mail::ParameterizedValue.parse(%q(a/b; name=report (1).pdf)).params.should eq({"name" => "report (1).pdf"})
+    end
+
     it "ignores pieces without an equals sign and a trailing semicolon" do
       parsed = Mail::ParameterizedValue.parse("text/plain; junk; charset=utf-8;")
       parsed.params.should eq({"charset" => "utf-8"})
