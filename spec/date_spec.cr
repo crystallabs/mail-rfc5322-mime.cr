@@ -65,6 +65,25 @@ describe Mail::Date do
       Mail::Date.parse("Wed, 23 Sep 126 16:46:49 +0200").should eq Time.utc(2026, 9, 23, 14, 46, 49)
     end
 
+    it "reads the obsolete year 00 and a leap day in a short year" do
+      Mail::Date.parse("01 Jan 00 10:00:00 +0000").should eq Time.utc(2000, 1, 1, 10)
+      Mail::Date.parse("29 Feb 100 10:00:00 +0000").should eq Time.utc(2000, 2, 29, 10)
+    end
+
+    it "reads zone names, with and without seconds" do
+      Mail::Date.parse("Wed, 23 Sep 2026 16:46:49 GMT").should eq Time.utc(2026, 9, 23, 16, 46, 49)
+      Mail::Date.parse("Wed, 23 Sep 2026 16:46 GMT").should eq Time.utc(2026, 9, 23, 16, 46)
+      Mail::Date.parse("Wed, 23 Sep 2026 16:46:49 EST").should eq Time.utc(2026, 9, 23, 21, 46, 49)
+      Mail::Date.parse("Wed, 23 Sep 2026 16:46:49 pdt").should eq Time.utc(2026, 9, 23, 23, 46, 49)
+      Mail::Date.parse("Wed, 23 Sep 2026 16:46:49 XYZ").should eq Time.utc(2026, 9, 23, 16, 46, 49)
+    end
+
+    it "reads a missing zone without seconds, full month names and a leap second" do
+      Mail::Date.parse("Wed, 23 Sep 2026 16:46").should eq Time.utc(2026, 9, 23, 16, 46)
+      Mail::Date.parse("Wednesday, 23 September 2026 16:46:49 +0000").should eq Time.utc(2026, 9, 23, 16, 46, 49)
+      Mail::Date.parse("Sat, 31 Dec 2016 23:59:60 +0000").should eq Time.utc(2016, 12, 31, 23, 59, 59)
+    end
+
     it "is nil for a date that does not exist" do
       Mail::Date.parse("Tue, 31 Feb 2026 16:46:49 +0200").should be_nil
       Mail::Date.parse("Wed, 23 Sep 2026 25:46:49 +0200").should be_nil
