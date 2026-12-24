@@ -316,6 +316,14 @@ describe Mail::Writer do
     Mail.parse(message.to_s).leaves.last.text.should eq "é\n"
   end
 
+  it "does not encode an embedded message" do
+    part = Mail::Part.new
+    part.content_type = "message/rfc822"
+    part.body = "Subject: a\n\nb\n".to_slice
+    Mail::Writer.choose_encoding(part, "base64").should eq "7bit"
+    Mail::Writer.choose_encoding(part, "quoted-printable").should eq "7bit"
+  end
+
   it "does not mutate the message while writing" do
     message = Mail::Message.new
     message.text = "x"

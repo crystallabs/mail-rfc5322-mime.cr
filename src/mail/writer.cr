@@ -45,9 +45,10 @@ module Mail
 
     def self.choose_encoding(part : Part, declared : String?) : String
       declared = Parser.normalize_encoding(declared)
-      return "base64" if declared == "base64"
-
       body = part.body
+      # RFC 2046 §5.2.1 allows no such encoding for an embedded message.
+      declared = nil if declared && part.content_type.value == "message/rfc822" && textual?(body)
+      return "base64" if declared == "base64"
       if declared == "quoted-printable"
         # Its line breaks are rewritten to `eol`, which would corrupt binary data.
         return binary?(body) ? "base64" : "quoted-printable"
