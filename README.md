@@ -77,6 +77,8 @@ What strict means here:
   (RFC 6532) unless `ascii_headers` is set, which turns the non-ASCII words
   of a value into `=?UTF-8?B?...?=` encoded words and leaves the ASCII ones,
   such as addresses, as they are.
+* A header name that is not printable ASCII, or holds a colon or whitespace,
+  raises `ArgumentError`; line breaks in a value become spaces.
 * `MIME-Version: 1.0` is added to the top-level message if missing.
 * Content that is clean text, whatever its media type (no NUL, no bare CR,
   no line over 998 bytes), is written 7bit or 8bit with line breaks normalized

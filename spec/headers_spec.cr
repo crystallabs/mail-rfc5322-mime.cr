@@ -92,6 +92,15 @@ describe Mail::Headers do
       headers["Subject"].should eq "c\uFFFD d"
     end
 
+    it "rejects names that would break the message" do
+      headers = Mail::Headers.new
+      ["", "A b", "A:", "A\nBcc", "Ä"].each do |name|
+        expect_raises(ArgumentError, "Invalid header name") { headers.add(name, "x") }
+        expect_raises(ArgumentError, "Invalid header name") { headers[name] = "x" }
+      end
+      headers.should be_empty
+    end
+
     it "sanitizes folded and padded values on add" do
       headers = Mail::Headers.new
       headers.add("X-Long", "a\n b\r\n\tc")

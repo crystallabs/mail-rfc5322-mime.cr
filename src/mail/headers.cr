@@ -43,7 +43,7 @@ module Mail
         delete(name)
         return
       end
-      field = Field.new(name, sanitize(value))
+      field = Field.new(check_name(name), sanitize(value))
       index = @fields.index { |existing| same_name?(existing.name, name) }
       @fields.reject! { |existing| same_name?(existing.name, name) }
       index ? @fields.insert(index, field) : @fields << field
@@ -51,7 +51,12 @@ module Mail
     end
 
     def add(name : String, value : String) : Nil
-      @fields << Field.new(name, sanitize(value))
+      @fields << Field.new(check_name(name), sanitize(value))
+    end
+
+    # A field name is one or more printable ASCII characters other than the colon.
+    def self.valid_name?(name : String) : Bool
+      !name.empty? && name.to_slice.all? { |byte| 33 <= byte <= 126 && byte != ':'.ord }
     end
 
     def delete(name : String) : Nil
@@ -118,6 +123,11 @@ module Mail
         end
       end
       io << eol
+    end
+
+    # A bad name would break the message, or smuggle in another field.
+    private def check_name(name : String) : String
+      Headers.valid_name?(name) ? name : raise ArgumentError.new("Invalid header name #{name.inspect}")
     end
 
     private def same_name?(a : String, b : String) : Bool
