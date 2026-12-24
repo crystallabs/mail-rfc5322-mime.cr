@@ -63,12 +63,13 @@ module Mail
     # the ASCII words around it are kept, so that `Käte <k@example.com>`
     # keeps a readable address. Whitespace between adjacent encoded words is
     # dropped on decoding, so a run is encoded as one unit, spaces included.
+    # So is a literal word that would itself be taken for an encoded one.
     def self.encode_if_needed(text : String) : String
       return text if text.ascii_only?
       pieces = [] of String
       run = [] of String
       text.split(' ').each do |word|
-        if word.ascii_only? && !word.empty?
+        if word.ascii_only? && !word.empty? && !word.includes?("=?")
           pieces << encode(run.join(' ')) unless run.empty?
           run.clear
           pieces << word

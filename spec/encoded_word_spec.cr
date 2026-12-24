@@ -140,6 +140,12 @@ describe Mail::EncodedWord do
       Mail::EncodedWord.decode(encoded).should eq "Zażółć gęślą jaźń"
     end
 
+    it "encodes a literal word that looks like an encoded one" do
+      ["é =?UTF-8?B?!!!?= b", "=?UTF-8?Q?a?= é"].each do |text|
+        Mail::EncodedWord.decode(Mail::EncodedWord.encode_if_needed(text)).should eq text
+      end
+    end
+
     it "round-trips mixed text, including repeated spaces" do
       {"Päy the rënt", "a  ä", "ä  a", "ä a  ä", "x é y", "1 ü 2 ü 3"}.each do |text|
         encoded = Mail::EncodedWord.encode_if_needed(text)
