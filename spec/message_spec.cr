@@ -122,6 +122,20 @@ describe Mail::Parser do
     message.text.should eq "!!! not base64 !!!\n"
   end
 
+  it "reads bytes that are not valid UTF-8" do
+    raw = String.new(Bytes[0x63, 0xe9, 0x64]) # "céd" in ISO-8859-1
+
+    message = Mail.parse("Subject: #{raw}\nContent-Type: text/plain; charset=iso-8859-1\n\n#{raw}\n")
+    message.subject.should eq "c\uFFFDd"
+    message.text.should eq "céd\n"
+
+    message = Mail.parse("Content-Type: multipart/mixed; boundary=b\n\n--b\nContent-Type: text/plain; charset=iso-8859-1\n\n#{raw}\n--b--\n")
+    message.text.should eq "céd"
+
+    message = Mail.parse("Content-Transfer-Encoding: base64\n\n#{raw}\n")
+    message.body.should eq "#{raw}\n".to_slice
+  end
+
   it "defaults the content type to text/plain in us-ascii" do
     part = Mail.parse("Subject: x\n\nhi")
     part.content_type.value.should eq "text/plain"

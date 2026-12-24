@@ -34,11 +34,15 @@ module Mail
     # The header section and the body, without the empty line between them.
     def self.split(source : String) : {String, String}
       return {"", source.lchop("\r\n").lchop("\n")} if source.starts_with?("\n") || source.starts_with?("\r\n")
-      if match = source.match(/\r?\n\r?\n/)
-        {source[0, match.begin], source[match.end..]}
-      else
-        {source, ""}
+      # Works on bytes: the body may be in any charset, which a regex rejects.
+      line = 0
+      while newline = source.byte_index('\n'.ord, line)
+        if newline == line || (newline == line + 1 && source.byte_at(line) == '\r'.ord)
+          return {source.byte_slice(0, line).chomp, source.byte_slice(newline + 1)}
+        end
+        line = newline + 1
       end
+      {source, ""}
     end
 
     def self.parse_headers(headers : Headers, text : String) : Nil
@@ -50,7 +54,7 @@ module Mail
         value = String::Builder.new
       end
 
-      text.each_line do |line|
+      text.scrub.each_line do |line|
         if (line.starts_with?(' ') || line.starts_with?('\t')) && name
           value << ' ' << line.strip
           next
@@ -92,7 +96,7 @@ module Mail
       case encoding.try(&.strip.downcase)
       when "base64"
         begin
-          Base64.decode(text.gsub(/\s+/, ""))
+          Base64.decode(text.delete(&.ascii_whitespace?))
         rescue Base64::Error
           text.to_slice
         end
