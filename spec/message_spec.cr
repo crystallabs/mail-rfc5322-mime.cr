@@ -262,6 +262,19 @@ describe Mail::Writer do
     Mail::Writer.choose_encoding(text, "Quoted-Printable").should eq "quoted-printable"
   end
 
+  it "normalizes the line breaks of text and wraps base64 at 76 columns" do
+    part = Mail::Part.new(body: "\r\na\r\n\nb".to_slice)
+    part.to_s.should end_with "7bit\n\n\na\n\nb\n"
+    String.build { |io| part.write(io, eol: "\r\n") }.should end_with "7bit\r\n\r\n\r\na\r\n\r\nb\r\n"
+
+    {57, 58, 114}.each do |size|
+      part = Mail::Part.new(body: Bytes.new(size))
+      lines = part.to_s.split("\n\n", 2)[1].lines
+      lines.map(&.size).should eq({57 => [76], 58 => [76, 4], 114 => [76, 76]}[size])
+      Base64.decode(lines.join).should eq part.body
+    end
+  end
+
   it "does not mutate the message while writing" do
     message = Mail::Message.new
     message.text = "x"

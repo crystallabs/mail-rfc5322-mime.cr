@@ -65,14 +65,26 @@ module Mail
     private def self.write_body(body : Bytes, encoding : String, io : IO, eol : String) : Nil
       case encoding
       when "base64"
-        encoded = Base64.strict_encode(body)
-        (0...encoded.size).step(BASE64_LINE) { |offset| io << encoded[offset, BASE64_LINE] << eol }
+        encoded = Base64.strict_encode(body).to_slice
+        while encoded.size > 0
+          line = encoded[0, {BASE64_LINE, encoded.size}.min]
+          io.write(line)
+          io << eol
+          encoded += line.size
+        end
       when "quoted-printable"
         encoded = QuotedPrintable.encode(body, eol)
         io << encoded
         io << eol unless encoded.empty? || encoded.ends_with?(eol)
       else
-        String.new(body).each_line { |line| io << line << eol }
+        while body.size > 0
+          size = body.index('\n'.ord.to_u8) || body.size
+          line = body[0, size]
+          line = line[0, size - 1] if size > 0 && line[-1] == '\r'.ord
+          io.write(line)
+          io << eol
+          body += {size + 1, body.size}.min
+        end
       end
     end
 
