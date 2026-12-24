@@ -151,6 +151,12 @@ describe Mail::Parser do
     String.new(part.body).should end_with "end"
   end
 
+  it "accepts obsolete whitespace before the colon of a header" do
+    message = Mail.parse("Subject : old\nX-Tab\t: tab\n : no name\n\nbody")
+    message.subject.should eq "old"
+    message.headers["X-Tab"].should eq "tab : no name"
+  end
+
   it "defaults the content type to text/plain in us-ascii" do
     part = Mail.parse("Subject: x\n\nhi")
     part.content_type.value.should eq "text/plain"

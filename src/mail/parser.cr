@@ -65,6 +65,8 @@ module Mail
         end
         flush.call
         field, separator, rest = line.partition(':')
+        # RFC 5322 §4.5 lets old messages have whitespace before the colon.
+        field = field.rstrip
         # A field name is one or more printable ASCII characters other than the colon.
         next if separator.empty? || field.empty? || field.each_char.any? { |char| char.ord < 33 || char.ord > 126 }
         name = field
