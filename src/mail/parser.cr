@@ -4,25 +4,29 @@ module Mail
   # are joined, encoded words are decoded. A multipart whose boundary never
   # appears is read as a plain leaf so no content is lost.
   module Parser
+    # Multiparts nested deeper than this are read as plain leaves, so that a
+    # hostile message can exhaust neither the stack nor the CPU.
+    MAX_DEPTH = 100
+
     def self.parse(source : String) : Message
       message = Message.new
       fill(message, source)
       message
     end
 
-    # Fills `part` from the raw text of one entity.
-    def self.fill(part : Part, source : String) : Nil
+    # Fills `part` from the raw text of one entity, `depth` levels down.
+    def self.fill(part : Part, source : String, depth : Int32 = 0) : Nil
       header_text, body_text = split(source)
       parse_headers(part.headers, header_text)
 
       type = part.content_type
       boundary = type.boundary
-      if type.multipart? && boundary && !boundary.empty?
+      if type.multipart? && boundary && !boundary.empty? && depth < MAX_DEPTH
         pieces = split_multipart(body_text, boundary)
         unless pieces.empty?
           part.parts = pieces.map do |piece|
             child = Part.new
-            fill(child, piece)
+            fill(child, piece, depth + 1)
             child
           end
           return

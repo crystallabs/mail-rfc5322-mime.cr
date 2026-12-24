@@ -136,6 +136,21 @@ describe Mail::Parser do
     message.body.should eq "#{raw}\n".to_slice
   end
 
+  it "stops descending into absurdly nested multiparts" do
+    source = String.build do |io|
+      150.times { |level| io << "Content-Type: multipart/mixed; boundary=b" << level << "x\n\n--b" << level << "x\n" }
+      io << "\nend\n"
+    end
+    depth = 0
+    part = Mail.parse(source).as(Mail::Part)
+    while children = part.parts
+      depth += 1
+      part = children.first
+    end
+    depth.should eq Mail::Parser::MAX_DEPTH
+    String.new(part.body).should end_with "end"
+  end
+
   it "defaults the content type to text/plain in us-ascii" do
     part = Mail.parse("Subject: x\n\nhi")
     part.content_type.value.should eq "text/plain"
