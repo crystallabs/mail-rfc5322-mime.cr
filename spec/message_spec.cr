@@ -165,6 +165,12 @@ describe Mail::Parser do
     Mail.parse("Content-Transfer-Encoding: quoted-printable;\n\n=41").text.should eq "A"
   end
 
+  it "decodes concatenated base64 chunks" do
+    Mail.parse("Content-Transfer-Encoding: base64\n\nYQ==\nYmM=\nZGVm\n").text.should eq "abcdef"
+    raw = String.new(Bytes[0x59, 0x51, 0x3d, 0xe9])
+    Mail.parse("Content-Transfer-Encoding: base64\n\n#{raw}").body.should eq raw.to_slice
+  end
+
   it "defaults the content type to text/plain in us-ascii" do
     part = Mail.parse("Subject: x\n\nhi")
     part.content_type.value.should eq "text/plain"

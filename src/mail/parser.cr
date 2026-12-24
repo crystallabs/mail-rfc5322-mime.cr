@@ -102,7 +102,7 @@ module Mail
       case normalize_encoding(encoding)
       when "base64"
         begin
-          Base64.decode(text.delete(&.ascii_whitespace?))
+          decode_base64(text.delete(&.ascii_whitespace?))
         rescue Base64::Error
           text.to_slice
         end
@@ -111,6 +111,19 @@ module Mail
       else
         text.to_slice
       end
+    end
+
+    # Several encoded chunks may follow each other, each with its own padding.
+    private def self.decode_base64(text : String) : Bytes
+      padding = text.byte_index('='.ord)
+      return Base64.decode(text) unless padding && text.rstrip('=').bytesize > padding
+
+      io = IO::Memory.new
+      text.scan(/[^=]+=*/) { |match| io.write(Base64.decode(match[0])) }
+      io.to_slice
+    rescue ArgumentError
+      # Not even valid UTF-8, which the regex rejects.
+      raise Base64::Error.new("Invalid base64")
     end
 
     # The bare lowercase name, without a comment or stray parameters.
