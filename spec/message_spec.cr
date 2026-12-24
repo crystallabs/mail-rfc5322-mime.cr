@@ -176,6 +176,7 @@ describe Mail::Parser do
     part.content_type.value.should eq "text/plain"
     part.content_type.charset.should eq "us-ascii"
     part.text?.should be_true
+    Mail.parse("Content-Type:\n\nhi").text_part.should_not be_nil
   end
 end
 

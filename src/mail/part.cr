@@ -16,7 +16,7 @@ module Mail
     # The declared type; `text/plain; charset=us-ascii` when there is none, as
     # RFC 2045 prescribes.
     def content_type : ContentType
-      ContentType.parse(headers["Content-Type"]? || "text/plain; charset=us-ascii")
+      ContentType.parse(headers["Content-Type"]?.presence || "text/plain; charset=us-ascii")
     end
 
     def content_type=(type : ContentType | String) : Nil
