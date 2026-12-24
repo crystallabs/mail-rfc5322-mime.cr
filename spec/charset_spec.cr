@@ -28,6 +28,14 @@ describe Mail::Charset do
       Mail::Charset.decode(Bytes[0xC3], nil).should eq "�"
     end
 
+    it "always returns valid UTF-8" do
+      random = Random.new(1)
+      %w[utf-16le utf-32 utf-7 shift_jis iso-2022-jp gb18030].each do |charset|
+        500.times { Mail::Charset.decode(random.random_bytes(random.rand(12)), charset).valid_encoding?.should be_true }
+      end
+      Mail::Charset.decode(Bytes[0, 0, 0xd8, 0], "utf-32be").valid_encoding?.should be_true
+    end
+
     it "ignores an RFC 2231 language tag and quotes around the name" do
       Mail::Charset.decode(Bytes[0x43, 0x61, 0x66, 0xE9], "iso-8859-1*en").should eq "Café"
       Mail::Charset.decode(Bytes[0x43, 0x61, 0x66, 0xE9], "\"ISO-8859-1\"").should eq "Café"

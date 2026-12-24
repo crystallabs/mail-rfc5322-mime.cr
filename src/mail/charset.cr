@@ -8,7 +8,8 @@ module Mail
     def self.decode(bytes : Bytes, charset : String?) : String
       name = normalize(charset)
       return String.new(bytes).scrub if name.nil? || UTF8_NAMES.includes?(name)
-      String.new(bytes, name, invalid: :skip)
+      # iconv may let surrogates through, so its output is scrubbed too.
+      String.new(bytes, name, invalid: :skip).scrub
     rescue ArgumentError
       String.new(bytes).scrub
     end
