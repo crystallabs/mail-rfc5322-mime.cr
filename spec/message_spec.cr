@@ -96,6 +96,12 @@ describe Mail::Parser do
     message.text.should eq "just text\n"
   end
 
+  it "tells delimiter lines from content that resembles them" do
+    body = "--b \t\r\n\r\none\r\n--bc\r\n--b-\r\n--b--x\r\n\r\n--b\r\n--b\r\n\r\ntwo\r\n--b-- \r\n--b\r\nepilogue"
+    Mail::Parser.split_multipart(body, "b").should eq ["\r\none\r\n--bc\r\n--b-\r\n--b--x\r\n", "", "\r\ntwo"]
+    Mail::Parser.split_multipart("--b\n\none\n--b--", "b ").should eq ["\none"]
+  end
+
   it "tolerates a missing closing delimiter, a missing body and junk header lines" do
     message = Mail.parse("Content-Type: multipart/mixed; boundary=b\n\n--b\n\nonly part\n")
     message.parts.should_not(be_nil).size.should eq 1

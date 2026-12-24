@@ -68,26 +68,23 @@ module Mail
     # The raw text of each part between the boundary lines; the preamble and
     # epilogue are dropped, and a missing closing delimiter is tolerated.
     def self.split_multipart(body : String, boundary : String) : Array(String)
-      delimiter = "--#{boundary}"
+      delimiter = "--#{boundary}".rstrip.to_slice
+      bytes = body.to_slice
       pieces = [] of String
-      current = IO::Memory.new
-      inside = false
+      start = nil # of the current part
+      line = 0
 
-      body.each_line(chomp: false) do |line|
-        marker = line.rstrip
-        if marker == delimiter
-          pieces << finish(current) if inside
-          current = IO::Memory.new
-          inside = true
-        elsif marker == "#{delimiter}--"
-          pieces << finish(current) if inside
-          inside = false
-          break
-        elsif inside
-          current << line
+      while line < bytes.size
+        newline = body.byte_index('\n'.ord, line)
+        following = newline ? newline + 1 : bytes.size
+        if found = delimiter_kind(bytes[line, following - line], delimiter)
+          pieces << piece(body, start, line) if start
+          start = found.open? ? following : nil
+          break if found.close?
         end
+        line = following
       end
-      pieces << finish(current) if inside
+      pieces << piece(body, start, bytes.size) if start
       pieces
     end
 
@@ -106,9 +103,27 @@ module Mail
       end
     end
 
-    # The line break before a boundary belongs to the boundary, not the part.
-    private def self.finish(io : IO::Memory) : String
-      io.to_s.rchop("\n").rchop("\r")
+    private enum Delimiter
+      Open
+      Close
+    end
+
+    # Which delimiter `line` is, trailing whitespace ignored; `nil` for content.
+    private def self.delimiter_kind(line : Bytes, delimiter : Bytes) : Delimiter?
+      return unless line.size >= delimiter.size && line[0, delimiter.size] == delimiter
+      rest = line[delimiter.size..]
+      closing = rest.size >= 2 && rest[0] == '-'.ord && rest[1] == '-'.ord
+      rest = rest[2..] if closing
+      return unless rest.all?(&.unsafe_chr.ascii_whitespace?)
+      closing ? Delimiter::Close : Delimiter::Open
+    end
+
+    # The text from `start` to `finish`, less the line break before the
+    # boundary, which belongs to the boundary and not to the part.
+    private def self.piece(body : String, start : Int32, finish : Int32) : String
+      finish -= 1 if finish > start && body.byte_at(finish - 1) == '\n'.ord
+      finish -= 1 if finish > start && body.byte_at(finish - 1) == '\r'.ord
+      body.byte_slice(start, finish - start)
     end
   end
 end
