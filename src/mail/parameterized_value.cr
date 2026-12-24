@@ -29,15 +29,14 @@ module Mail
         next if known && known > form
         sections[name] = [] of {Int32, Bool, String} if known != form
         forms[name] = form
-        parts = sections[name]
-        index ||= 0
-        # A repeated parameter (or section) is a mistake; the first one wins.
-        parts << {index, extended, raw} unless parts.any? { |existing| existing[0] == index }
+        sections[name] << {index || 0, extended, raw}
       end
 
       params = {} of String => String
       sections.each do |name, parts|
-        parts.sort_by! { |section| section[0] }
+        # A repeated parameter (or section) is a mistake; the first one wins,
+        # as the sort is stable.
+        parts.sort_by!(&.[0]).uniq!(&.[0]) if parts.size > 1
         params[name] = decode_sections(parts)
       end
       new(value, params)
