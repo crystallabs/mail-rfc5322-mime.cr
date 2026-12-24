@@ -80,6 +80,17 @@ describe Mail::ParameterizedValue do
       Mail::ParameterizedValue.parse(text)["filename"].should eq "a it's bob's"
     end
 
+    it "prefers the RFC 2231 form over a plain fallback, in either order" do
+      plain, extended = "filename=\"EUR.txt\"", "filename*=utf-8''%E2%82%AC.txt"
+      continued = "filename*0*=utf-8''%E2%82%AC; filename*1=.md"
+      parse = ->(text : String) { Mail::ParameterizedValue.parse("attachment; #{text}").params }
+      parse.call("#{plain}; #{extended}").should eq({"filename" => "€.txt"})
+      parse.call("#{extended}; #{plain}").should eq({"filename" => "€.txt"})
+      parse.call("#{plain}; #{continued}").should eq({"filename" => "€.md"})
+      parse.call("#{continued}; #{plain}").should eq({"filename" => "€.md"})
+      parse.call("#{continued}; #{extended}").should eq({"filename" => "€.txt"})
+    end
+
     it "applies the charset from the first section to every extended section" do
       text = "attachment; filename*0*=iso-8859-1''caf%E9; filename*1*=%20ol%E9"
       Mail::ParameterizedValue.parse(text)["filename"].should eq "café olé"

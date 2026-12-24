@@ -18,10 +18,19 @@ module Mail
       value = pieces.shift?.try(&.strip) || ""
 
       sections = {} of String => Array({Int32, Bool, String})
+      forms = {} of String => Int32
       pieces.each do |piece|
         next unless section = parse_section(piece)
         name, index, extended, raw = section
-        parts = sections[name] ||= [] of {Int32, Bool, String}
+        # `name*=` beats `name*0=`, which beats the plain `name=` that writers
+        # add as a fallback for old readers.
+        form = index ? 1 : (extended ? 2 : 0)
+        known = forms[name]?
+        next if known && known > form
+        sections[name] = [] of {Int32, Bool, String} if known != form
+        forms[name] = form
+        parts = sections[name]
+        index ||= 0
         # A repeated parameter (or section) is a mistake; the first one wins.
         parts << {index, extended, raw} unless parts.any? { |existing| existing[0] == index }
       end
@@ -66,18 +75,18 @@ module Mail
       "\"#{text.gsub(/(["\\])/) { "\\#{$1}" }}\""
     end
 
-    # One `name=value` piece as its name, RFC 2231 section index, whether it
-    # is an extended (`name*=`) value, and the raw value; `nil` for a piece
-    # with no `=`.
-    private def self.parse_section(piece : String) : {String, Int32, Bool, String}?
+    # One `name=value` piece as its name, RFC 2231 section index if it has
+    # one, whether it is an extended (`name*=`) value, and the raw value; `nil`
+    # for a piece with no `=`.
+    private def self.parse_section(piece : String) : {String, Int32?, Bool, String}?
       name, separator, raw = piece.partition('=')
       return if separator.empty?
       name = name.strip.downcase
       raw = raw.strip
       extended = name.ends_with?('*')
       name = name.rchop('*') if extended
-      index = 0
-      if (star = name.index('*')) && (number = name[star + 1..].to_i?)
+      index = nil
+      if (star = name.index('*')) && (number = name[star + 1..].to_i?) && number >= 0
         index = number
         name = name[0, star]
       end
